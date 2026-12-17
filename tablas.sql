@@ -1,0 +1,80 @@
+CREATE TABLE PERSONA(
+    n_identificacion VARCHAR(20) PRIMARY KEY ,
+    t_documento VARCHAR(5) NOT NULL UNIQUE,
+    nombres VARCHAR(80) NOT NULL,
+    apellidos VARCHAR(80) NOT NULL,
+    f_nacimiento DATE NOT NULL,
+    correo VARCHAR(100),
+    calle VARCHAR(100),
+    ciudad VARCHAR(60),
+    CONSTRAINT chk_persona_t_documento
+    CHECK ( t_documento IN ('CC', 'TI', 'CE', 'PA', 'RC')),
+    CONSTRAINT chk_persona_f_nacimiento
+        CHECK (f_nacimiento <= CURRENT_DATE)
+);
+
+CREATE TABLE telefono_persona (
+    n_identificacion VARCHAR(20),
+    telefono VARCHAR(20),
+    CONSTRAINT pk_telefono_persona
+        PRIMARY KEY (n_identificacion, telefono),
+    CONSTRAINT fk_telefono_persona_persona
+        FOREIGN KEY (n_identificacion) REFERENCES persona(n_identificacion)
+);
+
+CREATE TABLE paciente (
+    n_identificacion VARCHAR(20) PRIMARY KEY,
+    f_registro DATE NOT NULL,
+    cod_categoria INTEGER NOT NULL,
+    cod_aseguradora INTEGER,
+    nit VARCHAR(20),
+    n_id_acudiente VARCHAR(20),
+    CONSTRAINT fk_paciente_persona
+        FOREIGN KEY (n_identificacion) REFERENCES persona(n_identificacion),
+    CONSTRAINT fk_paciente_c_paciente
+        FOREIGN KEY (cod_categoria) REFERENCES c_paciente(cod_categoria),
+    CONSTRAINT fk_paciente_aseguradora
+        FOREIGN KEY (cod_aseguradora) REFERENCES aseguradora(cod_aseguradora),
+    CONSTRAINT fk_paciente_emp_convenio
+        FOREIGN KEY (nit) REFERENCES emp_convenio(nit),
+    CONSTRAINT fk_paciente_acudiente
+        FOREIGN KEY (n_id_acudiente) REFERENCES paciente(n_id_acudiente),
+    CONSTRAINT chk_paciente_acudiente_distinto
+        CHECK (n_id_acudiente IS NULL OR n_id_acudiente <> n_identificacion)
+);
+
+CREATE TABLE medico (
+    n_identificacion VARCHAR(20) PRIMARY KEY,
+    r_medico VARCHAR(20) NOT NULL,
+    estado VARCHAR(10) NOT NULL,
+    cod_especialidad INTEGER NOT NULL,
+    n_id_supervisor VARCHAR(20),
+    CONSTRAINT uq_medico_r_medico
+        UNIQUE (r_medico),
+    CONSTRAINT fk_medico_persona
+        FOREIGN KEY (n_identificacion) REFERENCES persona(n_identificacion),
+    CONSTRAINT fk_medico_especialidad
+        FOREIGN KEY (cod_especialidad) REFERENCES especialidad(cod_especialidad),
+    CONSTRAINT fk_medico_supervisor
+        FOREIGN KEY (n_id_supervisor) REFERENCES medico(n_id_supervisor),
+    CONSTRAINT chk_medico_estado
+        CHECK (estado IN ('activo', 'inactivo')),
+    CONSTRAINT chk_medico_supervisor_distinto
+        CHECK (n_id_supervisor IS NULL OR n_id_supervisor <> n_identificacion)
+);
+
+CREATE TABLE h_medico (
+    n_identificacion VARCHAR(20),
+    dia_semana SMALLINT,
+    h_inicio TIME NOT NULL,
+    h_fin TIME NOT NULL,
+    CONSTRAINT pk_h_medico
+        PRIMARY KEY (n_identificacion, dia_semana, h_inicio),
+    CONSTRAINT fk_h_medico_medico
+        FOREIGN KEY (n_identificacion) REFERENCES medico(n_identificacion),
+    CONSTRAINT chk_h_medico_dia_semana
+        CHECK (dia_semana BETWEEN 1 AND 7),
+    CONSTRAINT chk_h_medico_rango_horas
+        CHECK (h_fin > h_inicio)
+);
+
