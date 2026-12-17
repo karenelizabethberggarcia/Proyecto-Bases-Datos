@@ -1,3 +1,63 @@
+CREATE TABLE especialidad (
+    cod_especialidad INTEGER PRIMARY KEY,
+    nombre VARCHAR(80) NOT NULL UNIQUE
+);
+
+CREATE TABLE c_paciente (
+    cod_categoria INTEGER PRIMARY KEY,
+    nombre VARCHAR(40) NOT NULL UNIQUE
+);
+
+CREATE TABLE aseguradora (
+    cod_aseguradora INTEGER PRIMARY KEY,
+    nombre VARCHAR(80) NOT NULL UNIQUE
+);
+
+CREATE TABLE tipo_consulta (
+    cod_tipo INTEGER PRIMARY KEY,
+    nombre VARCHAR(40) NOT NULL UNIQUE,
+    costo_base NUMERIC(12,2) NOT NULL,
+    CONSTRAINT chk_tipo_consulta_costo_base
+        CHECK (costo_base >= 0)
+);
+
+CREATE TABLE tipo_servicio (
+    cod_tipo_servicio INTEGER PRIMARY KEY,
+    nombre VARCHAR(60) NOT NULL UNIQUE
+);
+
+CREATE TABLE medio_pago (
+    cod_medio INTEGER PRIMARY KEY,
+    nombre VARCHAR(40) NOT NULL UNIQUE
+);
+
+CREATE TABLE rol (
+    cod_rol INTEGER PRIMARY KEY,
+    nombre VARCHAR(40) NOT NULL UNIQUE
+);
+
+CREATE TABLE emp_convenio (
+    nit VARCHAR(20) PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    estado VARCHAR(10) NOT NULL,
+    CONSTRAINT chk_emp_convenio_estado
+        CHECK (estado IN ('activo', 'inactivo'))
+);
+
+CREATE TABLE descuento (
+    cod_descuento INTEGER PRIMARY KEY,
+    nit VARCHAR(20) NOT NULL,
+    porcentaje NUMERIC(5,2) NOT NULL,
+    f_inicio DATE NOT NULL,
+    f_fin DATE NOT NULL,
+    CONSTRAINT fk_descuento_emp_convenio
+        FOREIGN KEY (nit) REFERENCES emp_convenio(nit),
+    CONSTRAINT chk_descuento_porcentaje
+        CHECK (porcentaje > 0 AND porcentaje <= 100),
+    CONSTRAINT chk_descuento_fechas
+        CHECK (f_fin >= f_inicio)
+);
+
 CREATE TABLE PERSONA(
     n_identificacion VARCHAR(20) PRIMARY KEY ,
     t_documento VARCHAR(5) NOT NULL UNIQUE,
@@ -11,6 +71,17 @@ CREATE TABLE PERSONA(
     CHECK ( t_documento IN ('CC', 'TI', 'CE', 'PA', 'RC')),
     CONSTRAINT chk_persona_f_nacimiento
         CHECK (f_nacimiento <= CURRENT_DATE)
+);
+
+CREATE TABLE usuario (
+    login VARCHAR(30) PRIMARY KEY,
+    contrasena VARCHAR(255) NOT NULL,
+    estado VARCHAR(10) NOT NULL,
+    cod_rol INTEGER NOT NULL,
+    CONSTRAINT fk_usuario_rol
+        FOREIGN KEY (cod_rol) REFERENCES rol(cod_rol),
+    CONSTRAINT chk_usuario_estado
+        CHECK (estado IN ('activo', 'inactivo'))
 );
 
 CREATE TABLE telefono_persona (
@@ -78,65 +149,6 @@ CREATE TABLE h_medico (
         CHECK (h_fin > h_inicio)
 );
 
-CREATE TABLE especialidad (
-    cod_especialidad INTEGER PRIMARY KEY,
-    nombre VARCHAR(80) NOT NULL UNIQUE
-);
-
-CREATE TABLE c_paciente (
-    cod_categoria INTEGER PRIMARY KEY,
-    nombre VARCHAR(40) NOT NULL UNIQUE
-);
-
-CREATE TABLE aseguradora (
-    cod_aseguradora INTEGER PRIMARY KEY,
-    nombre VARCHAR(80) NOT NULL UNIQUE
-);
-
-CREATE TABLE tipo_consulta (
-    cod_tipo INTEGER PRIMARY KEY,
-    nombre VARCHAR(40) NOT NULL UNIQUE,
-    costo_base NUMERIC(12,2) NOT NULL,
-    CONSTRAINT chk_tipo_consulta_costo_base
-        CHECK (costo_base >= 0)
-);
-
-CREATE TABLE tipo_servicio (
-    cod_tipo_servicio INTEGER PRIMARY KEY,
-    nombre VARCHAR(60) NOT NULL UNIQUE
-);
-
-CREATE TABLE medio_pago (
-    cod_medio INTEGER PRIMARY KEY,
-    nombre VARCHAR(40) NOT NULL UNIQUE
-);
-
-CREATE TABLE rol (
-    cod_rol INTEGER PRIMARY KEY,
-    nombre VARCHAR(40) NOT NULL UNIQUE
-);
-
-CREATE TABLE emp_convenio (
-    nit VARCHAR(20) PRIMARY KEY,
-    nombre VARCHAR(100) NOT NULL,
-    estado VARCHAR(10) NOT NULL,
-    CONSTRAINT chk_emp_convenio_estado
-        CHECK (estado IN ('activo', 'inactivo'))
-);
-
-CREATE TABLE descuento (
-    cod_descuento INTEGER PRIMARY KEY,
-    nit VARCHAR(20) NOT NULL,
-    porcentaje NUMERIC(5,2) NOT NULL,
-    f_inicio DATE NOT NULL,
-    f_fin DATE NOT NULL,
-    CONSTRAINT fk_descuento_emp_convenio
-        FOREIGN KEY (nit) REFERENCES emp_convenio(nit),
-    CONSTRAINT chk_descuento_porcentaje
-        CHECK (porcentaje > 0 AND porcentaje <= 100),
-    CONSTRAINT chk_descuento_fechas
-        CHECK (f_fin >= f_inicio)
-);
 
 CREATE TABLE atencion (
     num_atencion INTEGER PRIMARY KEY,
@@ -247,13 +259,3 @@ CREATE TABLE deuda (
         CHECK (estado IN ('vigente', 'saldada'))
 );
 
-CREATE TABLE usuario (
-    login VARCHAR(30) PRIMARY KEY,
-    contrasena VARCHAR(255) NOT NULL,
-    estado VARCHAR(10) NOT NULL,
-    cod_rol INTEGER NOT NULL,
-    CONSTRAINT fk_usuario_rol
-        FOREIGN KEY (cod_rol) REFERENCES rol(cod_rol),
-    CONSTRAINT chk_usuario_estado
-        CHECK (estado IN ('activo', 'inactivo'))
-);
