@@ -137,3 +137,112 @@ CREATE TABLE descuento (
     CONSTRAINT chk_descuento_fechas
         CHECK (f_fin >= f_inicio)
 );
+
+CREATE TABLE atencion (
+    num_atencion INTEGER PRIMARY KEY,
+    fecha DATE NOT NULL,
+    estado VARCHAR(15) NOT NULL,
+    n_id_paciente VARCHAR(20) NOT NULL,
+    n_id_medico VARCHAR(20) NOT NULL,
+    cod_tipo INTEGER NOT NULL,
+    CONSTRAINT fk_atencion_paciente
+        FOREIGN KEY (n_id_paciente) REFERENCES paciente(n_id_paciente),
+    CONSTRAINT fk_atencion_medico
+        FOREIGN KEY (n_id_medico) REFERENCES medico(n_id_medico),
+    CONSTRAINT fk_atencion_tipo_consulta
+        FOREIGN KEY (cod_tipo) REFERENCES tipo_consulta(cod_tipo),
+    CONSTRAINT chk_atencion_estado
+        CHECK (estado IN ('programada', 'en curso', 'atendida', 'cancelada'))
+);
+
+CREATE TABLE cita (
+    num_atencion INTEGER PRIMARY KEY,
+    h_programada TIME NOT NULL,
+    f_cancelacion DATE,
+    mot_cancelacion VARCHAR(200),
+    CONSTRAINT fk_cita_atencion
+        FOREIGN KEY (num_atencion) REFERENCES atencion(num_atencion),
+    CONSTRAINT chk_cita_cancelacion_pareja
+        CHECK (
+            (f_cancelacion IS NULL AND mot_cancelacion IS NULL)
+            OR (f_cancelacion IS NOT NULL AND mot_cancelacion IS NOT NULL)
+        )
+);
+
+CREATE TABLE turno_sin_cita (
+    num_atencion INTEGER PRIMARY KEY,
+    n_turno INTEGER NOT NULL,
+    h_llegada TIME NOT NULL,
+    CONSTRAINT fk_turno_sin_cita_atencion
+        FOREIGN KEY (num_atencion) REFERENCES atencion(num_atencion),
+    CONSTRAINT chk_turno_sin_cita_n_turno
+        CHECK (n_turno > 0)
+);
+
+CREATE TABLE srv_adicional (
+    cod_servicio INTEGER PRIMARY KEY,
+    nombre VARCHAR(80) NOT NULL UNIQUE,
+    costo_unitario NUMERIC(12,2) NOT NULL,
+    cod_tipo_servicio INTEGER NOT NULL,
+    CONSTRAINT fk_srv_adicional_tipo_servicio
+        FOREIGN KEY (cod_tipo_servicio) REFERENCES tipo_servicio(cod_tipo_servicio),
+    CONSTRAINT chk_srv_adicional_costo_unitario
+        CHECK (costo_unitario >= 0)
+);
+
+CREATE TABLE factura (
+    num_factura INTEGER PRIMARY KEY,
+    f_emision DATE NOT NULL,
+    estado VARCHAR(10) NOT NULL,
+    num_atencion INTEGER NOT NULL UNIQUE,
+    CONSTRAINT fk_factura_atencion
+        FOREIGN KEY (num_atencion) REFERENCES atencion(num_atencion),
+    CONSTRAINT chk_factura_estado
+        CHECK (estado IN ('pendiente', 'pagada'))
+);
+
+CREATE TABLE cargo (
+    id_cargo INTEGER PRIMARY KEY,
+    f_hora TIMESTAMP NOT NULL,
+    cantidad INTEGER NOT NULL,
+    num_atencion INTEGER NOT NULL,
+    cod_servicio INTEGER NOT NULL,
+    num_factura INTEGER,
+    CONSTRAINT fk_cargo_atencion
+        FOREIGN KEY (num_atencion) REFERENCES atencion(num_atencion),
+    CONSTRAINT fk_cargo_srv_adicional
+        FOREIGN KEY (cod_servicio) REFERENCES srv_adicional(cod_servicio),
+    CONSTRAINT fk_cargo_factura
+        FOREIGN KEY (num_factura) REFERENCES factura(num_factura),
+    CONSTRAINT chk_cargo_cantidad
+        CHECK (cantidad > 0)
+);
+
+CREATE TABLE pago (
+    num_factura INTEGER,
+    num_pago INTEGER,
+    f_hora TIMESTAMP NOT NULL,
+    valor NUMERIC(12,2) NOT NULL,
+    cod_medio INTEGER NOT NULL,
+    CONSTRAINT pk_pago
+        PRIMARY KEY (num_factura, num_pago),
+    CONSTRAINT fk_pago_factura
+        FOREIGN KEY (num_factura) REFERENCES factura(num_factura),
+    CONSTRAINT fk_pago_medio_pago
+        FOREIGN KEY (cod_medio) REFERENCES medio_pago(cod_medio),
+    CONSTRAINT chk_pago_valor
+        CHECK (valor > 0)
+);
+
+CREATE TABLE deuda (
+    id_deuda INTEGER PRIMARY KEY,
+    saldo_pendiente NUMERIC(12,2) NOT NULL,
+    estado VARCHAR(10) NOT NULL,
+    num_factura INTEGER NOT NULL UNIQUE,
+    CONSTRAINT fk_deuda_factura
+        FOREIGN KEY (num_factura) REFERENCES factura(num_factura),
+    CONSTRAINT chk_deuda_saldo_pendiente
+        CHECK (saldo_pendiente >= 0),
+    CONSTRAINT chk_deuda_estado
+        CHECK (estado IN ('vigente', 'saldada'))
+);
