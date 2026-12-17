@@ -246,3 +246,14 @@ CREATE TABLE deuda (
     CONSTRAINT chk_deuda_estado
         CHECK (estado IN ('vigente', 'saldada'))
 );
+
+CREATE TABLE usuario (
+    login VARCHAR(30) PRIMARY KEY,
+    contrasena VARCHAR(255) NOT NULL,
+    estado VARCHAR(10) NOT NULL,
+    cod_rol INTEGER NOT NULL,
+    CONSTRAINT fk_usuario_rol
+        FOREIGN KEY (cod_rol) REFERENCES rol(cod_rol),
+    CONSTRAINT chk_usuario_estado
+        CHECK (estado IN ('activo', 'inactivo'))
+);
